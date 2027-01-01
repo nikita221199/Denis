@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Red & Gold Rose Bouquet — 10s</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      overflow: hidden;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      user-select: none;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+    /* Нижний блок с бегущим кодом */
+    .code-overlay {
+      position: fixed;
+      left: 14px;
+      right: 14px;
+      bottom: 84px;
+      height: 185px;
+      pointer-events: none;
+      font-size: 10.5px;
+      line-height: 1.5;
+      color: rgba(215, 222, 232, 0.82);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.98);
+      z-index: 5;
+      overflow: hidden;
+      mask-image: linear-gradient(to bottom, transparent 0%, black 14%, black 88%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 14%, black 88%, transparent 100%);
+    }
+    .code-inner {
+      will-change: transform;
+    }
+    .code-line {
+      display: flex;
+      white-space: pre;
+      padding: 0 4px;
+      border-radius: 3px;
+      transition: background 0.2s;
+    }
+    .ln {
+      width: 30px;
+      color: rgba(135, 145, 165, 0.45);
+      flex-shrink: 0;
+    }
+    .kw { color: #ff7b72; }
+    .fn { color: #d2a8ff; }
+    .num { color: #79c0ff; }
+    .str { color: #a5d6ff; }
+    .const { color: #ffa657; }
+    .active-glow {
+      background: linear-gradient(90deg, rgba(255, 205, 115, 0.18), transparent 88%);
+    }
+    /* Ненавязчивая кнопка запуска для записи 10 сек + музыки */
+    .start-pill {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      padding: 12px 22px;
+      border-radius: 999px;
+      background: rgba(20, 16, 14, 0.78);
+      border: 1px solid rgba(255, 215, 145, 0.45);
+      color: #ffe8b2;
+      font-size: 13px;
+      letter-spacing: 0.4px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 20;
+      cursor: pointer;
+      transition: opacity 0.35s ease;
+    }
+    .start-pill.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <button class="start-pill" id="startBtn">▶ Нажми для старта (10 сек + звук)</button>
+
+  <!-- Бегущий код из оригинала -->
+  <div class="code-overlay">
+    <div class="code-inner" id="codeInner">
+      <div class="code-line"><span class="ln">966</span><span><span class="kw">def</span> <span class="fn">_flash</span>(self, since, center, sparks):</span></div>
+      <div class="code-line"><span class="ln">967</span><span>    lag = sparks[<span class="str">"lag"</span>]</span></div>
+      <div class="code-line"><span class="ln">968</span><span>    <span class="kw">if</span> since &lt;= <span class="num">0</span>:</span></div>
+      <div class="code-line"><span class="ln">969</span><span>        <span class="kw">return</span></span></div>
+      <div class="code-line"><span class="ln">970</span><span>    <span class="kw">continue</span></span></div>
+      <div class="code-line"><span class="ln">971</span><span>    moment = np.<span class="fn">maximum</span>(since - <span class="const">SPARK_LAG</span> * lag * <span class="fn">min</span>(<span class="num">1.0</span>, <span class="num">0.3</span> * since), <span class="num">0</span>)</span></div>
+      <div class="code-line"><span class="ln">972</span><span>    spread = <span class="num">1</span> - np.<span class="fn">exp</span>(-<span class="const">SPREAD_SPEED</span> * moment)</span></div>
+      <div class="code-line"><span class="ln">973</span><span>    x = center[<span class="num">0</span>] + sparks[<span class="str">"way"</span>][:, <span class="num">0</span>] * spread</span></div>
+      <div class="code-line"><span class="ln">974</span><span>    y = center[<span class="num">1</span>] + sparks[<span class="str">"way"</span>][:, <span class="num">1</span>] * spread + sparks[<span class="str">"fall"</span>] * moment ** <span class="num">1.8</span></span></div>
+      <div class="code-line"><span class="ln">975</span><span>    age = np.<span class="fn">clip</span>(since / sparks[<span class="str">"life"</span>], <span class="num">0</span>, <span class="num">1</span>)</span></div>
+      <div class="code-line" id="lineTwinkle"><span class="ln">976</span><span>    twinkle = <span class="num">1</span> - <span class="num">0.55</span> * <span class="fn">smoothstep</span>(<span class="num">0.35</span>, <span class="num">0.8</span>, age) * (<span class="num">0.5</span> + <span class="num">0.5</span> * np.<span class="fn">sin</span>(<span class="num">24</span> * since + sparks[<span class="str">"wave"</span>]))</span></div>
+      <div class="code-line"><span class="ln">977</span><span>    heat = sparks[<span class="str">"heat"</span>] * (<span class="num">1</span> - age) ** <span class="num">0.6</span> * twinkle * (<span class="num">1</span> - <span class="num">0.90</span> * lag)</span></div>
+      <div class="code-line"><span class="ln">978</span><span>    size = sparks[<span class="str">"size"</span>] * (<span class="num">1</span> - <span class="num">0.45</span> * lag)</span></div>
+      <div class="code-line" id="lineGold"><span class="ln">979</span><span>    gold = <span class="fn">mix</span>(<span class="fn">tone</span>(<span class="const">GOLD_DEEP</span>), <span class="fn">tone</span>(<span class="const">GOLD_PALE</span>), <span class="fn">smoothstep</span>(<span class="num">0.4</span>, <span class="num">1.2</span>, heat.<span class="fn">ravel</span>())) * heat.<span class="fn">ravel</span>()[:, <span class="const">None</span>]</span></div>
+      <div class="code-line"><span class="ln">980</span><span>    self._dots(np.<span class="fn">stack</span>([x.<span class="fn">ravel</span>(), y.<span class="fn">ravel</span>()], -<span class="num">1</span>), size.<span class="fn">ravel</span>(), gold)</span></div>
+      <div class="code-line"><span class="ln">981</span><span>    shown += <span class="fn">int</span>((age &lt; <span class="num">1</span>).<span class="fn">sum</span>())</span></div>
+    </div>
+  </div>
+
+  <!-- Твой трек song.mp3.mp3 -->
+  <audio id="bgm" src="song.mp3.mp3" preload="auto"></audio>
+
+  <script>
+    const canvas = document.getElementById('scene');
+    const ctx = canvas.getContext('2d');
+    const bgm = document.getElementById('bgm');
+    const startBtn = document.getElementById('startBtn');
+    const codeInner = document.getElementById('codeInner');
+    const lineTwinkle = document.getElementById('lineTwinkle');
+    const lineGold = document.getElementById('lineGold');
+
+    const LOOP_DURATION = 10.0; // Строго 10 секунд на цикл
+    let W = 0, H = 0, DPR = 1;
+    let dots = [];
+    let sparks = [];
+    let petals = [];
+    let startTime = performance.now();
+    let burstTriggered = false;
+
+    const GOLD_DEEP  = [195, 138, 62];
+    const GOLD_PALE  = [255, 236, 185];
+    const RED_DEEP   = [125, 14, 22];
+    const RED_BRIGHT = [228, 44, 50];
+
+    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+    function smoothstep(e0, e1, x) {
+      const t = clamp((x - e0) / (e1 - e0), 0, 1);
+      return t * t * (3 - 2 * t);
+    }
+    function easeOutCubic(t) {
+      return 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+    }
+    function mixColor(c1, c2, t) {
+      return [
+        Math.round(c1[0] + (c2[0] - c1[0]) * t),
+        Math.round(c1[1] + (c2[1] - c1[1]) * t),
+        Math.round(c1[2] + (c2[2] - c1[2]) * t)
+      ];
+    }
+
+    function buildScene() {
+      dots = [];
+      const cx = W * 0.5;
+      const cy = H * 0.36;
+      const scale = Math.min(W, H * 0.58) / 430;
+
+      // 1. Задний веер бордовой обёртки
+      const wrapChars = ['p', 'a', 'p', 'e', 'r', '.', ':'];
+      for (let i = 0; i < 1700; i++) {
+        const u = Math.random();
+        const v = (Math.random() - 0.5) * 2;
+        const topSpread = 158 * scale;
+        const botSpread = 22 * scale;
+        const halfW = botSpread + (topSpread - botSpread) * Math.pow(u, 0.85);
+        const arch = (1 - v * v) * 26 * scale * u;
+        const x = cx + v * halfW;
+        const y = cy + (135 - u * 245) * scale - arch;
+
+        const fold = 0.5 + 0.5 * Math.sin(v * 9.5 + u * 2.0);
+        const shade = 0.42 + 0.38 * fold + 0.2 * u;
+        const col = mixColor([65, 14, 18], [162, 44, 46], clamp(shade, 0, 1));
+
+        const scatterAng = Math.random() * Math.PI * 2;
+        const scatterDist = (90 + Math.random() * 190) * scale;
+
+        dots.push({
+          x, y,
+          sx: x + Math.cos(scatterAng) * scatterDist,
+          sy: y + Math.sin(scatterAng) * scatterDist + 80 * scale,
+          char: wrapChars[i % wrapChars.length],
+          col,
+          size: (7.5 + Math.random() * 2) * scale,
+          layer: 0,
+          // Появление снизу вверх (0.0 — 1.6 сек)
+          delay: 0.1 + u * 1.1 + Math.abs(v) * 0.35,
+          phase: Math.random() * Math.PI * 2,
+          isGold: false
+        });
+      }
+
+      // 2. Зелёные листья
+      const leafAngles = [-2.35, -1.85, -1.25, -0.75, -0.3, 0.25, 0.7, 1.35];
+      leafAngles.forEach((ang, idx) => {
+        const lx = cx + Math.cos(ang) * 112 * scale;
+        const ly = cy - 42 * scale + Math.sin(ang) * 68 * scale;
+        for (let k = 0; k < 110; k++) {
+          const t = Math.random();
+          const w = Math.sin(t * Math.PI) * 18 * scale * (Math.random() - 0.5) * 2;
+          const dist = t * 44 * scale;
+          const x = lx + Math.cos(ang) * dist - Math.sin(ang) * w;
+          const y = ly + Math.sin(ang) * dist + Math.cos(ang) * w;
+          const col = mixColor([22, 48, 26], [70, 122, 64], t);
+          dots.push({
+            x, y,
+            sx: x + Math.cos(ang) * 90 * scale,
+            sy: y + Math.sin(ang) * 90 * scale,
+            char: k % 2 === 0 ? 'l' : 'f',
+            col,
+            size: 7.5 * scale,
+            layer: 1,
+            delay: 0.9 + idx * 0.08,
+            phase: Math.random() * 6.28,
+            isGold: false
+          });
+        }
+      });
+
+      // 3. Розы (распускаются спиралью от центра с 1.2 до 3.3 сек)
+      const roses = [
+        { dx: -44, dy: -88, r: 34, type: 'gold', d: 1.25 },
+        { dx:  12, dy: -94, r: 35, type: 'red',  d: 1.38 },
+        { dx:  66, dy: -84, r: 34, type: 'red',  d: 1.50 },
+        { dx: -82, dy: -46, r: 35, type: 'gold', d: 1.62 },
+        { dx: -26, dy: -48, r: 37, type: 'red',  d: 1.75 },
+        { dx:  34, dy: -45, r: 36, type: 'gold', d: 1.88 },
+        { dx:  86, dy: -38, r: 33, type: 'gold', d: 2.00 },
+        { dx: -56, dy:  -6, r: 36, type: 'gold', d: 2.12 },
+        { dx:   2, dy:  -4, r: 38, type: 'red',  d: 2.25 },
+        { dx:  58, dy:  -6, r: 35, type: 'gold', d: 2.38 }
+      ];
+
+      const roseWord = ['r', 'o', 's', 'e'];
+      roses.forEach((rose) => {
+        const rx = cx + rose.dx * scale;
+        const ry = cy + rose.dy * scale;
+        const maxR = rose.r * scale;
+        const count = 440;
+
+        for (let i = 0; i < count; i++) {
+          const frac = i / count;
+          const theta = i * 2.3999632;
+          const petalWave = 1 + 0.14 * Math.sin(theta * 5 + frac * 8);
+          const rad = Math.sqrt(frac) * maxR * petalWave;
+
+          const x = rx + Math.cos(theta) * rad;
+          const y = ry + Math.sin(theta) * rad * 0.92;
+
+          const ridge = 0.5 + 0.5 * Math.sin(frac * 26 + Math.sin(theta * 3) * 1.4);
+          const toneVal = clamp(0.22 + 0.62 * ridge + 0.25 * frac, 0, 1);
+
+          const col = rose.type === 'gold'
+            ? mixColor([142, 96, 44], GOLD_PALE, toneVal)
+            : mixColor(RED_DEEP, RED_BRIGHT, toneVal);
+
+          // Закручивание при сборке цветка
+          const swirlAng = theta + 1.8;
+          const swirlDist = (45 + frac * 75) * scale;
+
+          dots.push({
+            x, y,
+            sx: rx + Math.cos(swirlAng) * swirlDist,
+            sy: ry + Math.sin(swirlAng) * swirlDist,
+            char: roseWord[i % 4],
+            col,
+            size: (7.2 + frac * 1.6) * scale,
+            layer: 2,
+            delay: rose.d + frac * 0.65,
+            phase: theta,
+            isGold: rose.type === 'gold'
+          });
+        }
+      });
+
+      // 4. Передний конус обёртки и стебли
+      for (let i = 0; i < 1250; i++) {
+        const u = Math.random();
+        const v = (Math.random() - 0.5) * 2;
+        const topW = 138 * scale;
+        const botW = 18 * scale;
+        const halfW = botW + (topW - botW) * u;
+        const vCut = (1 - Math.abs(v)) * 42 * scale * u;
+        const x = cx + v * halfW;
+        const y = cy + (132 - u * 128) * scale + vCut;
+
+        const fold = 0.5 + 0.5 * Math.cos(v * 7.5 - u * 1.5);
+        const col = mixColor([78, 16, 20], [178, 48, 50], clamp(0.35 + 0.5 * fold, 0, 1));
+
+        dots.push({
+          x, y,
+          sx: x + v * 95 * scale,
+          sy: y + 70 * scale,
+          char: wrapChars[i % wrapChars.length],
+          col,
+          size: 7.6 * scale,
+          layer: 3,
+          delay: 0.5 + (1 - u) * 0.9,
+          phase: Math.random() * 6.28,
+          isGold: false
+        });
+      }
+
+      // Стебли
+      for (let s = -3; s <= 3; s++) {
+        for (let k = 0; k < 55; k++) {
+          const t = k / 55;
+          const x = cx + s * (2.5 + t * 5.5) * scale;
+          const y = cy + (132 + t * 88) * scale;
+          const col = mixColor([24, 52, 26], [64, 112, 56], 1 - t * 0.5);
+          dots.push({
+            x, y,
+            sx: x,
+            sy: y + 65 * scale,
+            char: '|',
+            col,
+            size: 8 * scale,
+            layer: 3,
+            delay: 0.2 + t * 0.5,
+            phase: s,
+            isGold: false
+          });
+        }
+      }
+
+      // 5. Атласный бант (завязывается на 2.4 — 3.2 сек)
+      const bowY = cy + 132 * scale;
+      for (let i = 0; i < 420; i++) {
+        const t = (i / 420) * Math.PI * 2;
+        const r = (1 - 0.25 * Math.random()) * 44 * scale;
+        const bx = cx + Math.sin(t) * r * 1.25;
+        const by = bowY + Math.sin(t * 2) * r * 0.48;
+        const sheen = 0.5 + 0.5 * Math.cos(t * 3);
+        const col = mixColor([135, 12, 20], [250, 65, 70], sheen);
+        dots.push({
+          x: bx, y: by,
+          sx: cx + Math.sin(t) * 110 * scale,
+          sy: bowY,
+          char: 's',
+          col,
+          size: 7.8 * scale,
+          layer: 4,
+          delay: 2.35 + (i / 420) * 0.45,
+          phase: t,
+          isGold: false
+        });
+      }
+      [-1, 1].forEach((dir) => {
+        for (let k = 0; k < 170; k++) {
+          const t = k / 170;
+          const w = (Math.random() - 0.5) * 9 * scale;
+          const x = cx + dir * (12 * scale + Math.sin(t * 3.2) * 18 * scale + t * 24 * scale) + w;
+          const y = bowY + t * 86 * scale;
+          const sheen = 0.5 + 0.5 * Math.sin(t * 10);
+          const col = mixColor([125, 10, 18], [240, 56, 62], sheen);
+          dots.push({
+            x, y,
+            sx: cx,
+            sy: bowY,
+            char: 'b',
+            col,
+            size: 7.6 * scale,
+            layer: 4,
+            delay: 2.65 + t * 0.5,
+            phase: t * 5,
+            isGold: false
+          });
+        }
+      });
+
+      // Искры (фоновые + для взрыва на 3.6 сек)
+      sparks = [];
+      for (let i = 0; i < 140; i++) {
+        sparks.push(createSpark(cx, cy - 35 * scale, scale, i < 65));
+      }
+
+      // Парящие золотые и алые лепестки на фоне
+      petals = [];
+      for (let i = 0; i < 24; i++) {
+        petals.push({
+          x: Math.random() * W,
+          y: Math.random() * H * 0.85,
+          vy: (14 + Math.random() * 22) * scale,
+          vx: (Math.random() - 0.5) * 16 * scale,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 2.2,
+          size: (4 + Math.random() * 4) * scale,
+          gold: Math.random() > 0.45
+        });
+      }
+    }
+
+    function createSpark(cx, cy, scale, isBurst) {
+      const ang = Math.random() * Math.PI * 2;
+      if (isBurst) {
+        // Салют искр из центра букета как в функции _flash()
+        const speed = (65 + Math.random() * 165) * scale;
+        return {
+          x0: cx + (Math.random() - 0.5) * 30 * scale,
+          y0: cy + (Math.random() - 0.5) * 30 * scale,
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed * 0.88 - 25 * scale,
+          fall: (45 + Math.random() * 55) * scale,
+          life: 2.8 + Math.random() * 2.0,
+          age: 0,
+          lag: Math.random() * 0.45,
+          wave: Math.random() * Math.PI * 2,
+          size: (1.5 + Math.random() * 2.4) * scale,
+          heat: 0.85 + Math.random() * 0.25,
+          burst: true
+        };
+      }
+      const dist = (35 + Math.random() * 145) * scale;
+      return {
+        x0: cx + Math.cos(ang) * dist,
+        y0: cy + Math.sin(ang) * dist * 0.85,
+        vx: (Math.random() - 0.5) * 14 * scale,
+        vy: (-12 - Math.random() * 22) * scale,
+        fall: 0,
+        life: 1.8 + Math.random() * 2.4,
+        age: Math.random() * 2.0,
+        lag: 0,
+        wave: Math.random() * Math.PI * 2,
+        size: (1.2 + Math.random() * 2.0) * scale,
+        heat: 0.65 + Math.random() * 0.35,
+        burst: false
+      };
+    }
+
+    function resize() {
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = W * DPR;
+      canvas.height = H * DPR;
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      buildScene();
+    }
+
+    let lastTime = performance.now();
+
+    function render(now) {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      const totalElapsed = (now - startTime) / 1000;
+      const t = totalElapsed % LOOP_DURATION; // Цикл ровно 10.0 секунд
+
+      // Перезапуск вспышки в начале каждого 10-секундного цикла
+      if (t < 0.2) burstTriggered = false;
+
+      const cx = W * 0.5;
+      const cy = H * 0.36;
+      const scale = Math.min(W, H * 0.58) / 430;
+
+      // Плавный кинематографичный наезд камеры (zoom 0.94 -> 1.05) и финальное затухание на 9.2–10.0 с
+      const camZoom = 0.94 + 0.11 * smoothstep(0.0, 9.0, t);
+      const endFade = 1.0 - smoothstep(9.2, 10.0, t);
+
+      // Кульминационная вспышка _flash() на 3.5 секунде + вторичный перелив на 6.8 секунде
+      const flash1 = Math.exp(-Math.pow((t - 3.55) / 0.42, 2));
+      const flash2 = Math.exp(-Math.pow((t - 6.85) / 0.55, 2)) * 0.65;
+      const flashStrength = Math.max(flash1, flash2);
+
+      if (t >= 3.45 && !burstTriggered) {
+        burstTriggered = true;
+        for (let i = 0; i < sparks.length; i++) {
+          if (sparks[i].burst) {
+            sparks[i] = createSpark(cx, cy - 35 * scale, scale, true);
+          }
+        }
+      }
+
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(camZoom, camZoom);
+      ctx.translate(-cx, -cy);
+
+      // Фоновое сияние, усиливающееся при _flash()
+      const glowRadius = Math.min(W, H) * (0.44 + flashStrength * 0.12);
+      const glow = ctx.createRadialGradient(cx, cy - 20 * scale, 10, cx, cy - 20 * scale, glowRadius);
+      glow.addColorStop(0, `rgba(215, 145, 58, ${(0.12 + flashStrength * 0.24) * endFade})`);
+      glow.addColorStop(0.55, `rgba(125, 22, 30, ${(0.06 + flashStrength * 0.08) * endFade})`);
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
+
+      // Парящие лепестки на заднем плане
+      for (let i = 0; i < petals.length; i++) {
+        const p = petals[i];
+        p.y += p.vy * dt;
+        p.x += (p.vx + Math.sin(t * 1.5 + i) * 10) * dt;
+        p.rot += p.vrot * dt;
+        if (p.y > H * 0.85) {
+          p.y = -10;
+          p.x = Math.random() * W;
+        }
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.gold
+          ? `rgba(235, 185, 95, ${(0.28 * endFade).toFixed(2)})`
+          : `rgba(195, 32, 42, ${(0.32 * endFade).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.size, p.size * 0.52, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      const swayX = Math.sin(t * 1.25) * 2.5;
+      const swayY = Math.cos(t * 0.95) * 1.6;
+
+      // Отрисовка частиц букета (сборка из вихря в форму)
+      for (let i = 0; i < dots.length; i++) {
+        const d = dots[i];
+        const rawProg = clamp((t - d.delay) / 0.85, 0, 1);
+        if (rawProg <= 0.001) continue;
+
+        const ease = easeOutCubic(rawProg);
+        let [r, g, b] = d.col;
+
+        if (d.isGold) {
+          const glint = 0.5 + 0.5 * Math.sin(t * 5.2 + d.phase * 2.0);
+          const boost = flashStrength * (48 + glint * 55) + glint * 14;
+          r = clamp(r + boost, 0, 255);
+          g = clamp(g + boost * 0.88, 0, 255);
+          b = clamp(b + boost * 0.65, 0, 255);
+        } else if (flashStrength > 0.05) {
+          // Тёплый отблеск на красных лепестках во время вспышки
+          r = clamp(r + flashStrength * 28, 0, 255);
+          g = clamp(g + flashStrength * 14, 0, 255);
+        }
+
+        const parallax = 0.4 + d.layer * 0.2;
+        const targetX = d.x + swayX * parallax;
+        const targetY = d.y + swayY * parallax;
+
+        const px = d.sx + (targetX - d.sx) * ease;
+        const py = d.sy + (targetY - d.sy) * ease;
+        const alpha = ease * 0.96 * endFade;
+
+        ctx.font = `600 ${d.size.toFixed(1)}px ui-monospace, monospace`;
+        ctx.fillStyle = `rgba(${r | 0},${g | 0},${b | 0},${alpha.toFixed(2)})`;
+        ctx.fillText(d.char, px, py);
+      }
+
+      // Отрисовка искр (формула twinkle + GOLD_DEEP/GOLD_PALE как в коде)
+      for (let i = 0; i < sparks.length; i++) {
+        const sp = sparks[i];
+        if (sp.burst) {
+          const sinceBurst = t - 3.45;
+          if (sinceBurst <= 0) continue;
+          const moment = Math.max(sinceBurst - 0.35 * sp.lag * Math.min(1.0, 0.3 * sinceBurst), 0);
+          const spread = 1 - Math.exp(-1.65 * moment);
+          const ageNorm = clamp(sinceBurst / sp.life, 0, 1);
+          if (ageNorm >= 1) continue;
+
+          const x = sp.x0 + sp.vx * spread;
+          const y = sp.y0 + sp.vy * spread + sp.fall * Math.pow(moment, 1.8);
+          const twinkle = 1 - 0.55 * smoothstep(0.35, 0.8, ageNorm) * (0.5 + 0.5 * Math.sin(24 * sinceBurst + sp.wave));
+          const heat = sp.heat * Math.pow(1 - ageNorm, 0.6) * twinkle * (1 - 0.5 * sp.lag);
+          const alpha = clamp(heat * smoothstep(0, 0.08, sinceBurst) * endFade, 0, 1);
+          const gold = mixColor(GOLD_DEEP, GOLD_PALE, smoothstep(0.35, 1.1, heat));
+
+          ctx.beginPath();
+          ctx.arc(x, y, sp.size * (0.65 + 0.55 * heat), 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${gold[0]},${gold[1]},${gold[2]},${alpha.toFixed(3)})`;
+          ctx.fill();
+
+          if (heat > 0.5) {
+            ctx.beginPath();
+            ctx.arc(x, y, sp.size * 2.8, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(${GOLD_PALE[0]},${GOLD_PALE[1]},${GOLD_PALE[2]},${(alpha * 0.25).toFixed(3)})`;
+            ctx.fill();
+          }
+        } else {
+          sp.age += dt;
+          if (sp.age >= sp.life) {
+            sparks[i] = createSpark(cx, cy - 35 * scale, scale, false);
+            continue;
+          }
+          const ageNorm = sp.age / sp.life;
+          const twinkle = 1 - 0.55 * smoothstep(0.35, 0.8, ageNorm) * (0.5 + 0.5 * Math.sin(24 * sp.age + sp.wave));
+          const heat = sp.heat * Math.pow(1 - ageNorm, 0.6) * twinkle;
+          const alpha = clamp(heat * smoothstep(0, 0.15, ageNorm) * smoothstep(0.8, 1.8, t) * endFade, 0, 1);
+
+          const x = sp.x0 + sp.vx * sp.age + Math.sin(sp.age * 3 + sp.wave) * 5 * scale;
+          const y = sp.y0 + sp.vy * sp.age;
+          const gold = mixColor(GOLD_DEEP, GOLD_PALE, smoothstep(0.35, 1.0, heat));
+
+          ctx.beginPath();
+          ctx.arc(x, y, sp.size * (0.6 + 0.5 * heat), 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${gold[0]},${gold[1]},${gold[2]},${alpha.toFixed(3)})`;
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+
+      // Плавная прокрутка и подсветка строк кода внизу в такт 10-секундному ролику
+      const scrollY = -smoothstep(0.5, 8.8, t) * 44;
+      codeInner.style.transform = `translateY(${scrollY.toFixed(1)}px)`;
+      lineTwinkle.classList.toggle('active-glow', t > 2.5 && t < 6.0);
+      lineGold.classList.toggle('active-glow', flashStrength > 0.25 || (t >= 3.4 && t < 8.5));
+
+      requestAnimationFrame(render);
+    }
+
+    // Старт с 0-й секунды + запуск song.mp3.mp3
+    function startExperience() {
+      startTime = performance.now();
+      burstTriggered = false;
+      startBtn.classList.add('hidden');
+      if (bgm) {
+        bgm.currentTime = 0;
+        bgm.play().catch(() => {});
+      }
+    }
+
+    startBtn.addEventListener('click', startExperience);
+    window.addEventListener('pointerdown', () => {
+      if (!startBtn.classList.contains('hidden')) {
+        startExperience();
+      } else if (bgm && bgm.paused) {
+        bgm.play().catch(() => {});
+      }
+    });
+
+    window.addEventListener('resize', resize);
+    resize();
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
